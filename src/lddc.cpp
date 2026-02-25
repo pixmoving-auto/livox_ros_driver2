@@ -265,7 +265,7 @@ void Lddc::InitPointcloud2MsgHeader(PointCloud2& cloud, const std::string& frame
   cloud.header.frame_id.assign(frame_id);
   cloud.height = 1;
   cloud.width = 0;
-  cloud.fields.resize(7);
+  cloud.fields.resize(10);
   cloud.fields[0].offset = 0;
   cloud.fields[0].name = "x";
   cloud.fields[0].count = 1;
@@ -281,26 +281,38 @@ void Lddc::InitPointcloud2MsgHeader(PointCloud2& cloud, const std::string& frame
   cloud.fields[3].offset = 12;
   cloud.fields[3].name = "intensity";
   cloud.fields[3].count = 1;
-  cloud.fields[3].datatype = PointField::FLOAT32;
-  cloud.fields[4].offset = 16;
-  cloud.fields[4].name = "tag";
+  cloud.fields[3].datatype = PointField::UINT8;
+  cloud.fields[4].offset = 13;
+  cloud.fields[4].name = "return_type";
   cloud.fields[4].count = 1;
   cloud.fields[4].datatype = PointField::UINT8;
-  cloud.fields[5].offset = 17;
-  cloud.fields[5].name = "line";
+  cloud.fields[5].offset = 14;
+  cloud.fields[5].name = "channel";
   cloud.fields[5].count = 1;
-  cloud.fields[5].datatype = PointField::UINT8;
-  cloud.fields[6].offset = 18;
-  cloud.fields[6].name = "timestamp";
+  cloud.fields[5].datatype = PointField::UINT16;
+  cloud.fields[6].offset = 16;
+  cloud.fields[6].name = "azimuth";
   cloud.fields[6].count = 1;
-  cloud.fields[6].datatype = PointField::FLOAT64;
-  cloud.point_step = sizeof(LivoxPointXyzrtlt);
+  cloud.fields[6].datatype = PointField::FLOAT32;
+  cloud.fields[7].offset = 20;
+  cloud.fields[7].name = "elevation";
+  cloud.fields[7].count = 1;
+  cloud.fields[7].datatype = PointField::FLOAT32;
+  cloud.fields[8].offset = 24;
+  cloud.fields[8].name = "distance";
+  cloud.fields[8].count = 1;
+  cloud.fields[8].datatype = PointField::FLOAT32;
+  cloud.fields[9].offset = 28;
+  cloud.fields[9].name = "time_stamp";
+  cloud.fields[9].count = 1;
+  cloud.fields[9].datatype = PointField::UINT32;
+  cloud.point_step = sizeof(PointXyzircaedt);
 }
 
 void Lddc::InitPointcloud2Msg(const StoragePacket& pkg, PointCloud2& cloud, uint64_t& timestamp, const std::string& frame_id) {
   InitPointcloud2MsgHeader(cloud, frame_id);
 
-  cloud.point_step = sizeof(LivoxPointXyzrtlt);
+  cloud.point_step = sizeof(PointXyzircaedt);
 
   cloud.width = pkg.points_num;
   cloud.row_step = cloud.width * cloud.point_step;
@@ -318,20 +330,23 @@ void Lddc::InitPointcloud2Msg(const StoragePacket& pkg, PointCloud2& cloud, uint
       cloud.header.stamp = rclcpp::Time(timestamp);
   #endif
 
-  std::vector<LivoxPointXyzrtlt> points;
+  std::vector<PointXyzircaedt> points;
   for (size_t i = 0; i < pkg.points_num; ++i) {
-    LivoxPointXyzrtlt point;
+    PointXyzircaedt point;
     point.x = pkg.points[i].x;
     point.y = pkg.points[i].y;
     point.z = pkg.points[i].z;
-    point.reflectivity = pkg.points[i].intensity;
-    point.tag = pkg.points[i].tag;
-    point.line = pkg.points[i].line;
-    point.timestamp = static_cast<double>(pkg.points[i].offset_time);
+    point.intensity = static_cast<uint8_t>(pkg.points[i].intensity);
+    point.return_type = pkg.points[i].tag;
+    point.channel = pkg.points[i].line;
+    point.azimuth = std::atan2(point.y, point.x);
+    point.distance = std::hypot(point.x, point.y, point.z);
+    point.elevation = std::asin(point.z / point.distance);
+    point.time_stamp = static_cast<uint32_t>(pkg.points[i].offset_time - pkg.base_time);
     points.push_back(std::move(point));
   }
-  cloud.data.resize(pkg.points_num * sizeof(LivoxPointXyzrtlt));
-  memcpy(cloud.data.data(), points.data(), pkg.points_num * sizeof(LivoxPointXyzrtlt));
+  cloud.data.resize(pkg.points_num * sizeof(PointXyzircaedt));
+  memcpy(cloud.data.data(), points.data(), pkg.points_num * sizeof(PointXyzircaedt));
 }
 
 void Lddc::PublishPointcloud2Data(const uint8_t index, const uint64_t timestamp, const PointCloud2& cloud) {
