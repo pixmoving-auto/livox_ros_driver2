@@ -168,6 +168,19 @@ typedef struct {
 } PointXyzlt;
 
 typedef struct {
+  float x;
+  float y;
+  float z;
+  uint8_t intensity;
+  uint8_t return_type;
+  uint16_t channel;
+  float azimuth;
+  float elevation;
+  float distance;
+  uint32_t time_stamp;
+} PointXyzircaedt;
+
+typedef struct {
   uint32_t handle;
   uint8_t lidar_type; ////refer to LivoxLidarType
   uint32_t points_num;
@@ -264,6 +277,7 @@ typedef struct {
   int8_t pattern_mode;
   int32_t blind_spot_set;
   int8_t dual_emit_en;
+  std::string frame_id;
   ExtParameter extrinsic_param;
   volatile uint32_t set_bits;
   volatile uint32_t get_bits;
